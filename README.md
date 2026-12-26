@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="#help-me-test-it"><img src="https://img.shields.io/badge/EXPERIMENTAL-testers_wanted-red?style=for-the-badge" alt="Experimental, testers wanted"></a>
+  <a href="https://github.com/massimomazzariol/StayBehind/releases/latest/download/StayBehind.msi"><img src="https://img.shields.io/badge/DOWNLOAD-StayBehind.msi-2563EB?style=for-the-badge" alt="Download StayBehind.msi"></a>
 </p>
 
 <p align="center">
@@ -48,7 +49,7 @@ Microsoft's own documentation says that "an application cannot force a window to
 > [!WARNING]
 > **Before you install it: use it at your own risk.**
 > - **Antivirus:** to do its job StayBehind! watches the keyboard and loads a small DLL into desktop apps. Keyloggers do the same things, so your antivirus may flag it. It has no network code: nothing leaves your PC. The source is all here and you can build it yourself.
-> - **Games and anti-cheat:** StayBehind! turns itself off while a known game or anti-cheat runs and never touches games or launchers, but I cannot promise an anti-cheat will never flag it. If your game account matters to you, quit StayBehind! before you play.
+> - **Games and anti-cheat:** StayBehind! turns itself off while a known game or anti-cheat runs and never touches games or launchers, but I cannot promise an anti-cheat will never flag it. If your game account matters to you, quit StayBehind! before you play. [How it works with games](#games-and-anti-cheat).
 > - **Not signed yet:** Windows will say that the publisher is unknown, see [Why Windows warns you](#why-windows-warns-you).
 > - **Bugs:** it hooks deep into how Windows hands out the focus, and your PC is not my PC. I am not responsible for banned accounts, lost work, or anything else that goes wrong.
 
@@ -63,7 +64,7 @@ Microsoft's own documentation says that "an application cannot force a window to
 
 Windows 11, 64-bit. Windows 10 should work but I have not tested it.
 
-1. Download the release (or [build it](#build-it-yourself)).
+1. Download [`StayBehind.msi`](https://github.com/massimomazzariol/StayBehind/releases/latest/download/StayBehind.msi) (or [build it](#build-it-yourself)). All the versions are in the [releases](https://github.com/massimomazzariol/StayBehind/releases).
 2. Open `StayBehind.msi`. It asks for admin rights (StayBehind! runs a Windows service). Windows may warn you first: [here is why](#why-windows-warns-you).
 3. Choose **Only for me** or **For everyone who uses this computer**, then Install.
 4. A blue icon appears near the clock. That's it.
@@ -72,9 +73,9 @@ Either way StayBehind! works only in the session on screen: when you switch user
 
 | Icon | Means |
 |---|---|
-| blue | on |
-| yellow | paused, by you or by a program from your pause list |
-| red | off: a game or anti-cheat is running, or something went wrong (the log says what) |
+| <img src="docs/icon-on.png" width="24" alt=""> blue | on |
+| <img src="docs/icon-paused.png" width="24" alt=""> yellow | paused, by you or by a program from your pause list |
+| <img src="docs/icon-off.png" width="24" alt=""> **red** | **off**: [a game or anti-cheat is running](#games-and-anti-cheat), or something went wrong. Point at the icon to read which one |
 
 Quitting from the icon stops everything. To remove it: **Settings → Apps → Installed apps → StayBehind! → Uninstall**. Settings and logs stay in `C:\ProgramData\StayBehind`: delete that folder to remove them too.
 
@@ -109,6 +110,39 @@ Example: you start a heavy program, a video editor, and it takes 20 seconds to o
 In `config.ini` it is `policy=normal` or `policy=strict`.
 
 The other settings live in `C:\ProgramData\StayBehind\config.ini` (editable as admin): the lists of games, anti-cheat drivers, game launchers and VM / remote desktop programs.
+
+### Games and anti-cheat
+
+<img src="docs/icon-off.png" width="48" align="left" alt="Red StayBehind! icon">
+
+**When a game or an anti-cheat it knows starts, StayBehind! turns itself off and the icon becomes red.** When you close the game it comes back on by itself and the icon is blue again. You don't have to do anything.
+
+<br clear="left">
+
+**Why.** To keep windows behind, StayBehind! watches the keyboard and the mouse and loads a small DLL into other programs. Some cheats do the same things. An anti-cheat cannot know that the intentions are different, and the one who risks the ban is you. So there is no "light" mode for games: it goes off.
+
+**How it notices a game.** It looks at two things every time a program starts or closes, and every 3 seconds anyway:
+
+| It looks for | Known today |
+|---|---|
+| a running game or anti-cheat program | Call of Duty (`cod.exe`, `BlackOpsColdWar.exe`), Easy Anti-Cheat, BattlEye, FACEIT |
+| an anti-cheat driver loaded in Windows, which also reveals games that are not on the list | Ricochet, Easy Anti-Cheat, BattlEye, Riot Vanguard, FACEIT, EA anti-cheat |
+
+**What it does to stay out of the way:**
+
+- While the game is open the part that watches the keyboard and holds the DLL is closed, not just paused. Only the icon and the small service that waits for the end of the game stay on. **Show who plays sound** rests too.
+- The DLL never goes into the games on the list, into game launchers (Steam, Battle.net, Epic, EA, Ubisoft), or into what they start, even if the game is not on the list.
+- If the detection itself stops working, StayBehind! stays off: better red for no reason than on next to a game it cannot see.
+- It has no driver, and it does not hide from anti-cheats in any way.
+
+**What it cannot do:**
+
+- A game that is not on the list and has no known anti-cheat driver does not turn it off. You can add its `.exe` to `games=` in `C:\ProgramData\StayBehind\config.ini` (as admin), and [tell me its name](../../issues/new) so I can add it for everybody.
+- Between the start of the game and the red icon there is a short moment in which StayBehind! is still on.
+- Riot Vanguard normally starts together with Windows, not with the game. As long as its driver is loaded the icon stays red and StayBehind! stays off.
+- I have checked it for real, many times, with Call of Duty: Black Ops Cold War only. The other names are on the list but I have not tried them.
+
+No anti-cheat maker has approved StayBehind!, so I cannot promise you anything. **If your account matters to you, quit StayBehind! from the icon before you open the game.**
 
 ### Why Windows warns you
 
