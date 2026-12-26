@@ -1,0 +1,110 @@
+<!-- StayBehind! installer: per-machine (the service needs admin rights); the icon starts at logon only for the user
+     who installs, or for everyone (SCOPE=User|All, chosen in ScopeDlg or on the command line). An update keeps the
+     current choice. Settings and logs in ProgramData stay after uninstall. See ARCHITECTURE.md. -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="StayBehind!" Manufacturer="Massimo Mazzariol" Version="0.0.1" Scope="perMachine"
+           UpgradeCode="F864FCF4-E884-4D44-9B57-D5DEAC76A9FA">
+    <!-- same version on every build (0.0.1): each build still replaces the one installed -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer StayBehind! is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="StayBehind.ico" SourceFile="..\src\tray\staybehind.ico" />
+    <Property Id="ARPPRODUCTICON" Value="StayBehind.ico" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/massimomazzariol/StayBehind" />
+    <!-- an installer never closes or restarts the user's apps (Restart Manager did, for the old hook DLL mapped in
+         them, and reopened their terminals). DisableShutdown: it only finds the files in use; UI.wxs also leaves out
+         MsiRMFilesInUse, the page with the button that closes them. Not "Disable": the old search took 2.5 minutes,
+         twice per update (live 2026-12-23). Anything still in use is replaced at the next restart -->
+    <Property Id="MSIRESTARTMANAGERCONTROL" Value="DisableShutdown" />
+
+    <!-- 1 = no restore point. After each one (4 setups of 4, live 2026-12-23) the UAC prompt stopped responding or the next
+         program took over 20 s to start, 30-45 s in all; prompts without one closed in a second. Uninstalling undoes the
+         setup anyway -->
+    <Property Id="MSIFASTINSTALL" Value="1" />
+
+    <!-- icon and agent close before the search for files in use, so it finds nothing to ask about: its page opened behind
+         the user's window and the setup waited there for 15 minutes. The new icon program closes the open one, any version -->
+    <Binary Id="TrayTool" SourceFile="$(BinDir)StayBehindTray.exe" />
+    <CustomAction Id="CloseIcon" BinaryRef="TrayTool" ExeCommand="/close" Execute="immediate" Impersonate="yes" Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="CloseIcon" Before="InstallValidate" />
+    </InstallExecuteSequence>
+
+    <!-- who gets the icon; an update keeps "everyone" if that is what is installed (set once, before
+         the wizard: "both" would undo the choice made there) -->
+    <Property Id="SCOPE" Value="User" Secure="yes" />
+    <Property Id="OLDSCOPEALL" Secure="yes">
+      <RegistrySearch Id="OldScopeAll" Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\Run" Name="StayBehindTray"
+                      Type="raw" Bitness="always64" />
+    </Property>
+    <SetProperty Id="SCOPE" Value="All" After="AppSearch" Sequence="first" Condition="OLDSCOPEALL" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="StayBehind" />
+    </StandardDirectory>
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="DATAFOLDER" Name="StayBehind" />
+    </StandardDirectory>
+
+    <ComponentGroup Id="Binaries" Directory="INSTALLFOLDER">
+      <Component>
+        <File Source="$(BinDir)StayBehindSvc.exe" />
+        <ServiceInstall Name="StayBehind" DisplayName="StayBehind!" Type="ownProcess" Start="auto" ErrorControl="normal"
+                        Account="LocalSystem" Vital="yes"
+                        Description="Stops windows from stealing the focus: they open behind and flash in the taskbar.">
+          <ServiceDependency Id="Winmgmt" />
+        </ServiceInstall>
+        <ServiceControl Id="StayBehindService" Name="StayBehind" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
+      </Component>
+      <Component><File Source="$(BinDir)StayBehindAgent.exe" /></Component>
+      <Component><File Id="TrayExe" Source="$(BinDir)StayBehindTray.exe" /></Component>
+      <Component><File Source="$(BinDir)StayBehindHook.dll" /></Component>
+      <Component><File Source="$(BinDir)StayBehindHook32.exe" /></Component>
+      <Component><File Source="$(BinDir)StayBehindHook32.dll" /></Component>
+    </ComponentGroup>
+
+    <!-- settings and logs: SYSTEM and administrators write, users only read (the agent runs as SYSTEM) -->
+    <Component Id="DataFolder" Directory="DATAFOLDER" Guid="0FA40D28-9A21-4460-8806-7D58AD0EA829">
+      <CreateFolder>
+        <PermissionEx Sddl="D:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;BU)" />
+      </CreateFolder>
+    </Component>
+
+    <!-- the icon at logon; the agent runs only in the session on screen, and only where the icon runs -->
+    <Component Id="RunForMe" Directory="INSTALLFOLDER" Condition="SCOPE &lt;&gt; &quot;All&quot;">
+      <RegistryValue Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Run" Name="StayBehindTray" Type="string"
+                     Value="&quot;[INSTALLFOLDER]StayBehindTray.exe&quot;" KeyPath="yes" />
+    </Component>
+    <Component Id="RunForAll" Directory="INSTALLFOLDER" Condition="SCOPE = &quot;All&quot;">
+      <RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\Run" Name="StayBehindTray" Type="string"
+                     Value="&quot;[INSTALLFOLDER]StayBehindTray.exe&quot;" KeyPath="yes" />
+    </Component>
+
+    <!-- the agent loads the hooks from copies in run\ (apps keep a hook DLL mapped after the unhook): removed on
+         uninstall; a copy still held by an app goes at the next restart. Not in an update: the agent removes old copies
+         itself, and here they would count as files in use by every hooked app -->
+    <SetProperty Id="RUNFOLDER" Value="[ProgramFiles64Folder]StayBehind\run\" Before="Wix4RemoveFoldersEx_X64" Sequence="execute" />
+    <Component Id="RunFolder" Directory="INSTALLFOLDER">
+      <util:RemoveFolderEx On="uninstall" Property="RUNFOLDER" Condition="REMOVE = &quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+      <RegistryValue Root="HKLM" Key="Software\StayBehind" Name="RunFolder" Type="string" Value="[INSTALLFOLDER]run\" KeyPath="yes" />
+    </Component>
+
+    <!-- the icon closes before its files are replaced or removed (the agent follows it) -->
+    <util:CloseApplication Target="StayBehindTray.exe" CloseMessage="yes" TerminateProcess="1" RebootPrompt="no" />
+
+    <Feature Id="Main">
+      <ComponentGroupRef Id="Binaries" />
+      <ComponentRef Id="DataFolder" />
+      <ComponentRef Id="RunForMe" />
+      <ComponentRef Id="RunForAll" />
+      <ComponentRef Id="RunFolder" />
+    </Feature>
+
+    <UIRef Id="StayBehindUI" />
+    <!-- made from docs/logo.png -->
+    <WixVariable Id="WixUIBannerBmp" Value="banner.bmp" />
+    <WixVariable Id="WixUIDialogBmp" Value="dialog.bmp" />
+  </Package>
+</Wix>

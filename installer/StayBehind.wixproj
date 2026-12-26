@@ -1,0 +1,28 @@
+<!-- StayBehind!.msi. Building this project builds every part first (x64 and the 32-bit hook), then the MSI:
+       msbuild StayBehind.slnx -restore -p:Configuration=Release -p:Platform=x64
+     WiX 5 (MS-RL): WiX 7 asks to accept the OSMF EULA. -->
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <PropertyGroup>
+    <OutputName>StayBehind</OutputName>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <OutputPath>..\build\</OutputPath>
+    <IntermediateOutputPath>..\build\obj\installer\</IntermediateOutputPath>
+    <DefineConstants>BinDir=..\build\bin\</DefineConstants>
+    <!-- ICE57/ICE91: the "only for me" choice writes the icon's Run entry in the installing user's HKCU from a
+         per-machine package, on purpose. ICE61: every build is 0.0.1 and replaces the installed one, on purpose -->
+    <SuppressIces>ICE57;ICE61;ICE91</SuppressIces>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WixToolset.Util.wixext" Version="5.0.2" />
+    <PackageReference Include="WixToolset.UI.wixext" Version="5.0.2" />
+  </ItemGroup>
+  <!-- built before the MSI; the binaries all land in build\bin (each vcxproj's OutDir) -->
+  <ItemGroup>
+    <ProjectReference Include="..\src\service\service.vcxproj" SetPlatform="Platform=x64" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\src\agent\agent.vcxproj" SetPlatform="Platform=x64" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\src\tray\tray.vcxproj" SetPlatform="Platform=x64" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\src\hook\hook.vcxproj" SetPlatform="Platform=x64" ReferenceOutputAssembly="false" />
+    <!-- builds the 32-bit hook DLL too -->
+    <ProjectReference Include="..\src\host32\host32.vcxproj" SetPlatform="Platform=Win32" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

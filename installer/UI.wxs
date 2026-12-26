@@ -1,0 +1,103 @@
+<!-- Wizard: Welcome -> Install for (ScopeDlg) -> Ready -> progress -> Finish ("Start StayBehind! now").
+     Maintenance (MSI opened again): Repair / Remove. Built from WixUI_Minimal's flow plus one page. -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+  <Fragment>
+    <UI Id="StayBehindUI">
+      <TextStyle Id="WixUI_Font_Normal" FaceName="Segoe UI" Size="9" />
+      <TextStyle Id="WixUI_Font_Bigger" FaceName="Segoe UI" Size="12" />
+      <TextStyle Id="WixUI_Font_Title" FaceName="Segoe UI" Size="9" Bold="yes" />
+      <Property Id="DefaultUIFont" Value="WixUI_Font_Normal" />
+      <Property Id="WixUI_Mode" Value="Minimal" />
+
+      <DialogRef Id="ErrorDlg" />
+      <DialogRef Id="FatalError" />
+      <DialogRef Id="FilesInUse" />
+      <DialogRef Id="PrepareDlg" />
+      <DialogRef Id="ResumeDlg" />
+      <DialogRef Id="UserExit" />
+      <DialogRef Id="WelcomeDlg" />
+
+      <RadioButtonGroup Property="SCOPE">
+        <RadioButton Value="User" X="0" Y="0" Width="320" Height="18" Text="Only for me ([LogonUser])" />
+        <RadioButton Value="All" X="0" Y="24" Width="320" Height="18" Text="For everyone who uses this computer" />
+      </RadioButtonGroup>
+
+      <Dialog Id="ScopeDlg" Width="370" Height="270" Title="[ProductName] Setup">
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="WixUI_Bmp_Banner" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="280" Height="15" Transparent="yes" NoPrefix="yes"
+                 Text="{\WixUI_Font_Title}Install for" />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="280" Height="15" Transparent="yes" NoPrefix="yes"
+                 Text="Who gets StayBehind! when they sign in?" />
+        <Control Id="Scope" Type="RadioButtonGroup" X="25" Y="60" Width="320" Height="46" Property="SCOPE" />
+        <Control Id="Note" Type="Text" X="25" Y="120" Width="320" Height="60" NoPrefix="yes"
+                 Text="Either way StayBehind! works only in the session on screen: when you switch user, it stops in yours and starts in theirs (if they have it)." />
+        <Control Id="Experimental" Type="Text" X="25" Y="184" Width="320" Height="44" NoPrefix="yes"
+                 Text="Experimental software: it can have bugs. It is not digitally signed yet, so Windows shows its publisher as unknown." />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)" />
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="!(loc.WixUINext)" />
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+      </Dialog>
+
+      <!-- WixUI's ProgressDlg plus the Detail line (which file, which service) -->
+      <Dialog Id="StepsDlg" Width="370" Height="270" Title="[ProductName] Setup" Modeless="yes">
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Default="yes" Cancel="yes" Text="!(loc.WixUICancel)">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="WixUI_Bmp_Banner" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="280" Height="15" Transparent="yes" NoPrefix="yes"
+                 Text="{\WixUI_Font_Title}What the setup is doing" />
+        <Control Id="Action" Type="Text" X="25" Y="58" Width="320" Height="24" NoPrefix="yes" Text="Starting">
+          <Subscribe Event="ActionText" Attribute="Text" />
+        </Control>
+        <Control Id="Bar" Type="ProgressBar" X="25" Y="84" Width="320" Height="10" ProgressBlocks="yes" Text="Progress">
+          <Subscribe Event="SetProgress" Attribute="Progress" />
+        </Control>
+        <Control Id="Detail" Type="Text" X="25" Y="100" Width="320" Height="24" NoPrefix="yes">
+          <Subscribe Event="ActionData" Attribute="Text" />
+        </Control>
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+      </Dialog>
+      <InstallUISequence>
+        <!-- WixUI's own pages are placed relative to ProgressDlg, so it stays: ours takes its place at once -->
+        <Show Dialog="StepsDlg" After="ProgressDlg" />
+      </InstallUISequence>
+
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="ScopeDlg" Condition="NOT Installed" />
+      <Publish Dialog="ScopeDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" />
+      <Publish Dialog="ScopeDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="ScopeDlg" Condition="NOT Installed" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="MaintenanceTypeDlg" Condition="Installed" />
+
+      <Publish Dialog="MaintenanceWelcomeDlg" Control="Next" Event="NewDialog" Value="MaintenanceTypeDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RepairButton" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RemoveButton" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="Back" Event="NewDialog" Value="MaintenanceWelcomeDlg" />
+
+      <!-- the icon starts as the user (the wizard runs without admin rights), never elevated -->
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchTray"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND (NOT Installed OR WixUI_InstallMode = &quot;Repair&quot;)" />
+
+      <!-- what the progress page says; the standard steps come from WixUI_ErrorProgressText -->
+      <ProgressText Action="ExecuteAction" Message="Waiting for your permission: answer the Windows prompt" />
+      <ProgressText Action="CloseIcon" Message="Closing the StayBehind! icon" />
+      <ProgressText Action="Wix4CloseApplications_X64" Message="Checking if the StayBehind! icon is open" />
+      <ProgressText Action="Wix4CloseApplicationsDeferred_X64" Message="Closing the StayBehind! icon" />
+      <ProgressText Action="Wix4RemoveFoldersEx_X64" Message="Looking for old copies of the hook files" />
+      <Publish Dialog="ExitDialog" Control="Finish" Event="EndDialog" Value="Return" Order="999" />
+    </UI>
+
+    <UIRef Id="WixUI_Common" />
+    <UIRef Id="WixUI_ErrorProgressText" />
+
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="The StayBehind! service is running and starts with Windows. The icon near the clock starts when you sign in. To go back, remove StayBehind! from the installed apps: your settings and logs are kept." />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Start StayBehind! now" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <Property Id="WixShellExecTarget" Value="[#TrayExe]" />
+    <CustomAction Id="LaunchTray" BinaryRef="Wix4UtilCA_X64" DllEntry="WixShellExec" Impersonate="yes" />
+  </Fragment>
+</Wix>

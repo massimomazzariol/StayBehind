@@ -1,0 +1,20 @@
+<!-- Open in Visual Studio, or build everything plus the MSI (build\StayBehind.msi) from a Developer prompt:
+       msbuild StayBehind.slnx -restore -p:Configuration=Release -p:Platform=x64 -->
+<Solution>
+  <Configurations>
+    <BuildType Name="Release" />
+    <Platform Name="x64" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="src/agent/agent.vcxproj" />
+    <Project Path="src/hook/hook.vcxproj" />
+    <Project Path="src/host32/host32.vcxproj">
+      <Platform Project="Win32" />
+    </Project>
+    <Project Path="src/service/service.vcxproj" />
+    <Project Path="src/tray/tray.vcxproj" />
+    <Project Path="src/test/test.vcxproj" />
+  </Folder>
+  <!-- Type: the WiX project kind, which MSBuild cannot tell from the extension -->
+  <Project Path="installer/StayBehind.wixproj" Type="B7DD6F7E-DEF8-4E67-B5B7-07EF123DB6F0" />
+</Solution>

@@ -1,0 +1,4 @@
+// tray icons (own design, generated): rounded square with a "focus" target
+1 ICON "staybehind.ico"          // blue: active
+2 ICON "staybehind-red.ico"      // red: game / anti-cheat open, StayBehind off
+3 ICON "staybehind-yellow.ico"   // yellow: paused

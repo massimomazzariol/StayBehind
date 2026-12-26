@@ -1,0 +1,21 @@
+# build output
+build/
+**/bin/
+**/bin*/
+**/obj/
+**/x64/
+**/Release/
+**/Debug/
+*.exe
+*.dll
+*.pdb
+*.ilk
+*.obj
+*.lib
+*.exp
+*.user
+.vs/
+# lab runs: logs and screenshots of the user's screen (privacy)
+lab/runs/
+*.log
+*.csv

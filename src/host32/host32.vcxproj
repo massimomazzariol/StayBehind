@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{A1C3E5F7-0B2D-4F61-8A3C-5E7F9B1D3A05}</ProjectGuid>
+    <RootNamespace>StayBehindHook32</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <TargetName>StayBehindHook32</TargetName>
+    <OutDir>$(ProjectDir)..\..\build\bin\</OutDir>
+    <IntDir>$(ProjectDir)..\..\build\obj\host32\</IntDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <WarningLevel>Level4</WarningLevel>
+      <Optimization>MaxSpeed</Optimization>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <!-- the 32-bit DLL has the same base name: with the default name one would overwrite the symbols of the other -->
+      <ProgramDatabaseFile>$(OutDir)StayBehindHook32.exe.pdb</ProgramDatabaseFile>
+      <AdditionalDependencies>user32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="host32.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\common\common.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <!-- the 32-bit DLL this program loads. Built from here: in a solution build the solution's platform (x64) wins over a
+       ProjectReference to the hook project, and the 32-bit DLL stayed at an old build without any error -->
+  <Target Name="BuildHook32" BeforeTargets="Build">
+    <MSBuild Projects="..\hook\hook.vcxproj" Properties="Configuration=$(Configuration);Platform=Win32" />
+  </Target>
+</Project>
