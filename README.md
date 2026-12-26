@@ -130,7 +130,7 @@ The other settings live in `C:\ProgramData\StayBehind\config.ini` (editable as a
 
 **What it does to stay out of the way:**
 
-- While the game is open the part that watches the keyboard and holds the DLL is closed, not just paused. Only the icon and the small service that waits for the end of the game stay on. **Show who plays sound** rests too.
+- While the game is open the part that watches the keyboard and uses the DLL is closed, not just paused. Only the icon and the small service that waits for the end of the game stay on. In the normal programs that were already open the DLL can stay in memory, doing nothing, until you close them. **Show who plays sound** rests too.
 - The DLL never goes into the games on the list, into game launchers (Steam, Battle.net, Epic, EA, Ubisoft), or into what they start, even if the game is not on the list.
 - If the detection itself stops working, StayBehind! stays off: better red for no reason than on next to a game it cannot see.
 - It has no driver, and it does not hide from anti-cheats in any way.
@@ -202,7 +202,29 @@ I would be very happy to delete this project. A native "don't let apps steal my 
 
 ## Other tools
 
-If StayBehind! is not for you, these solve the same problem in different ways: [Stay Focused](https://blade.sk/stay-focused/), [NoFocusSteal](https://github.com/BoazCohenJ/NoFocusSteal) (no DLL; gives the focus back after the fact), and a focus-stealing mod for [Windhawk](https://windhawk.net/).
+If StayBehind! is not for you, these solve the same problem in different ways: [Staypaw](https://github.com/hazeliscoding/staypaw), [Stay Focused](https://blade.sk/stay-focused/), [NoFocusSteal](https://github.com/BoazCohenJ/NoFocusSteal) (no DLL; gives the focus back after the fact), and a focus-stealing mod for [Windhawk](https://windhawk.net/).
+
+### StayBehind! and Staypaw
+
+[Staypaw](https://github.com/hazeliscoding/staypaw) came out before StayBehind!, is open source too, and makes the opposite choice: it never puts code into other programs, so it acts after the focus has been taken.
+
+| | StayBehind! 0.0.1 | Staypaw 1.3.0 |
+|---|---|---|
+| When it acts | before, in normal desktop apps: the window opens already behind. Elsewhere right after | right after: it gives the focus back to your window |
+| A window opens by itself while you are not typing | stays behind | comes to the front and is written in the log, unless you were in the one app you chose to protect or a coding agent opened it |
+| Keys typed during the steal | held, then delivered to your window | held, then delivered to your window; dropped if it is a game |
+| Loads a DLL into other programs | yes | **no** |
+| Admin rights | needed: it has a Windows service | **not needed** |
+| Programs running as admin | covered | not covered: it cannot take the focus back from them |
+| The UAC prompt while you type | does not get the keyboard until you click it | treated as part of Windows: it can take the keyboard |
+| While you play | turns itself off | **stays on**: it can protect the game, and never sends keys to it |
+| Windows opened by coding agents | same rule as everything else, no list of names | a rule of its own for Claude, Codex and Playwright |
+| Digital signature, automatic updates | not yet | **yes** |
+| Network | none | only to look for updates, can be turned off |
+
+**Choose Staypaw** if you want something signed and simple to install, if you cannot have admin rights, or if you want protection while you play. **Choose StayBehind!** if you don't want to see the window jump in front at all, even when you are not typing, or if you work with admin programs and UAC prompts.
+
+<sub>From reading Staypaw's source code and README on 27 December 2026 (commit `b67d1d1`), not from testing the two side by side. If something is wrong or has changed, [tell me](../../issues/new) and I will fix it.</sub>
 
 ## License
 
